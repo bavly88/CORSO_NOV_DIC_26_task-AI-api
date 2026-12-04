@@ -9,14 +9,21 @@ use App\Models\Tag;
 use App\Services\AiClient;
 use App\Support\Calendario;
 use Illuminate\Http\Request;
+<<<<<<< HEAD
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+=======
+use Illuminate\Support\Facades\Log;
+
+use function Psy\debug;
+>>>>>>> e280f13ba9e5fd2ab8a7bdaa36d8984073a98514
 
 class AiController extends Controller
 {
     public function parseTasks(Request $request, AiClient $ai)
     {
+       
         $data = $request->validate([
             'text' => ['required', 'string', 'max:1000'],
         ]);
@@ -24,6 +31,7 @@ class AiController extends Controller
         $calendario = Calendario::perPrompt();
 
         $istruzioni = <<<PROMPT
+<<<<<<< HEAD
                 Estrai i task dal testo e rispondi SOLO con un array JSON valido, senza testo extra.
                 $calendario
                 Ogni oggetto ha:
@@ -54,6 +62,24 @@ class AiController extends Controller
                     : 'Errore durante l\'analisi del testo con l\'assistente.',
             ], $isRateLimit ? 429 : 500);
         }
+=======
+        Trasforma la descrizione di cose da fare in un elenco di task.
+        $calendario
+        Rispondi SOLO con un array JSON, senza testo prima o dopo.
+        Ogni elemento ha due campi:
+        - "title": il task, in italiano, breve (massimo 80 caratteri).
+        - "due_date": la scadenza in formato "YYYY-MM-DD" se il testo la indica
+          (per "domani", "martedì", "entro venerdì" usa le date dei prossimi giorni), altrimenti null.
+        Se il testo non contiene cose da fare, rispondi con un array vuoto: []
+        PROMPT;
+        Log::debug("parseTasks AI istruzioni",[$istruzioni]);
+        Log::debug("parseTasks AI messaggio utente", [$data['text']]);
+        $risposta = $ai->chatJson([
+            ['role' => 'system', 'content' => $istruzioni],
+            ['role' => 'user', 'content' => $data['text']],
+        ]);
+        Log::debug("parseTasks AI Response", [$risposta]);
+>>>>>>> e280f13ba9e5fd2ab8a7bdaa36d8984073a98514
 
         $nuovi = [];
         foreach (is_array($risposta) ? $risposta : [] as $elemento) {
