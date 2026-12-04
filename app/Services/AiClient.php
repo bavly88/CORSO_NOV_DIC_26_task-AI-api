@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 // Il fornitore è Groq, che usa lo stesso formato delle API di OpenAI.
 class AiClient
 {
-    private const URL = 'https://api.groq.com/openai/v1/chat/completions';
+    private const URL = 'https://api.openai.com/v1/chat/completions';
 
     // Invia i messaggi al modello e restituisce il testo della risposta.
     // $messages è un elenco di messaggi, ognuno con:
@@ -88,6 +88,16 @@ class AiClient
         if ($response->json('choices.0.finish_reason') === 'length') {
             Log::warning('AI: risposta troncata per limite di token');
         }
+
+        // Token usati da questa richiesta (in ingresso, in uscita, totale).
+        Log::debug('AI: token usati', $response->json('usage', []));
+
+        // Limiti rimasti, dagli header che Groq manda con ogni risposta.
+        Log::debug('AI: limiti Groq', [
+            'token rimasti al minuto' => $response->header('x-ratelimit-remaining-tokens'),
+            'richieste rimaste oggi' => $response->header('x-ratelimit-remaining-requests'),
+            'azzeramento token tra' => $response->header('x-ratelimit-reset-tokens'),
+        ]);
 
         return $response;
     }

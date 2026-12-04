@@ -2,27 +2,37 @@
 
 namespace App\Support;
 
-// Le date da scrivere nelle istruzioni per il modello.
-// Il modello non sa che giorno è, e sbaglia facilmente i calcoli sulle date
-// (che giorno della settimana è il 4 dicembre? quando cade venerdì?).
-// Per questo gli diamo le date già calcolate da PHP, invece di fargliele calcolare.
+use Carbon\CarbonInterface;
+
 class Calendario
 {
-    // Restituisce, per esempio:
-    //   Oggi è martedì 1 dicembre 2026 (2026-12-01).
-    //   Date dei prossimi giorni:
-    //   - mercoledì 2026-12-02
-    //   - giovedì 2026-12-03
-    //   ...
-    public static function perPrompt(int $giorni = 7): string
+    public static function perPrompt(int $giorniFuturi = 7, int $giorniPassati = 3): string
     {
         $oggi = now()->locale('it');
 
-        $righe = ['Oggi è ' . $oggi->isoFormat('dddd D MMMM YYYY') . ' (' . $oggi->toDateString() . ').'];
-        $righe[] = 'Date dei prossimi giorni:';
-        for ($i = 1; $i <= $giorni; $i++) {
-            $giorno = $oggi->copy()->addDays($i);
-            $righe[] = '- ' . $giorno->isoFormat('dddd') . ' ' . $giorno->toDateString();
+        $righe = [
+            'Oggi: ' . $oggi->isoFormat('dddd D MMMM YYYY') . ' (' . $oggi->toDateString() . ').',
+            'Riferimenti: ieri ' . $oggi->copy()->subDay()->toDateString()
+                . ', prox lun ' . $oggi->copy()->next(CarbonInterface::MONDAY)->toDateString()
+                . ', prox ven ' . $oggi->copy()->next(CarbonInterface::FRIDAY)->toDateString() . '.',
+        ];
+
+        if ($giorniPassati > 0) {
+            $passati = [];
+            for ($i = $giorniPassati; $i >= 1; $i--) {
+                $d = $oggi->copy()->subDays($i);
+                $passati[] = $d->isoFormat('ddd') . ' ' . $d->toDateString();
+            }
+            $righe[] = 'Passati: ' . implode(', ', $passati) . '.';
+        }
+
+        if ($giorniFuturi > 0) {
+            $futuri = [];
+            for ($i = 1; $i <= $giorniFuturi; $i++) {
+                $d = $oggi->copy()->addDays($i);
+                $futuri[] = $d->isoFormat('ddd') . ' ' . $d->toDateString();
+            }
+            $righe[] = 'Prossimi: ' . implode(', ', $futuri) . '.';
         }
 
         return implode("\n", $righe);
