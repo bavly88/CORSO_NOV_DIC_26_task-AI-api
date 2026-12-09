@@ -10,6 +10,7 @@ use App\Services\AiClient;
 use App\Support\Calendario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -17,7 +18,6 @@ class AiController extends Controller
 {
     public function parseTasks(Request $request, AiClient $ai)
     {
-       
         $data = $request->validate([
             'text' => ['required', 'string', 'max:1000'],
         ]);
@@ -246,6 +246,77 @@ class AiController extends Controller
         }
 
         return response()->json(['reply' => $testoRisposta]);
+    }
+
+    public function dispense(Request $request)
+    {
+        $data = $request->validate([
+            'question' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $url = config('services.n8n.dispense_url')
+            ?: env('N8N_RAG_URL')
+            ?: env('N8N_DISPENSE_WEBHOOK_URL');
+        $secret = config('services.n8n.secret') ?: env('N8N_WEBHOOK_SECRET');
+
+        if (! $url) {
+            Log::error('Configurazione N8N_DISPENSE_WEBHOOK_URL mancante per AiController::dispense.', [
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'message' => 'Servizio dispense non configurato sul server.',
+            ], 500);
+        }
+
+        try {
+            $http = Http::timeout(120)->acceptJson();
+
+            if ($secret) {
+                $http = $http->withHeaders([
+                    'X-Webhook-Secret' => $secret,
+                ]);
+            }
+
+            $response = $http->post($url, [
+                'question' => $data['question'],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Errore di rete in AiController::dispense', [
+                'user_id' => $request->user()?->id,
+                'message' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Impossibile contattare il servizio dispense in questo momento.',
+            ], 502);
+        }
+
+        if ($response->failed()) {
+            Log::warning('Risposta non valida da n8n in AiController::dispense', [
+                'user_id' => $request->user()?->id,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
+            return response()->json([
+                'message' => 'Errore durante la consultazione delle dispense.',
+            ], $response->status() >= 400 ? $response->status() : 502);
+        }
+
+       $payload = $response->json();
+        $answer = is_array($payload)
+            ? ($payload['answer'] ?? $payload['reply'] ?? $payload['output'] ?? $payload['text'] ?? '')
+            : trim((string) $response->body());
+
+        $sources = is_array($payload) && is_array($payload['sources'] ?? null)
+            ? $payload['sources']
+            : [];
+
+        return response()->json([
+            'answer' => is_string($answer) ? trim($answer) : '',
+            'sources' => $sources,
+        ]);
     }
 
     private function trovaEntitaNelTesto(iterable $entita, array $testi): mixed

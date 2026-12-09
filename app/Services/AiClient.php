@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 // Il fornitore è Groq, che usa lo stesso formato delle API di OpenAI.
 class AiClient
 {
-    private const URL = 'https://api.openai.com/v1/chat/completions';
+    private const URL = 'https://api.groq.com/openai/v1/chat/completions';
 
     // Invia i messaggi al modello e restituisce il testo della risposta.
     // $messages è un elenco di messaggi, ognuno con:

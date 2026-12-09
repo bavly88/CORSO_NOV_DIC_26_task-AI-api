@@ -31,5 +31,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/ai/parse-tasks', [AiController::class, 'parseTasks']);
         Route::post('/ai/chat', [AiController::class, 'chat']);
         Route::post('/ai/agent', [AgentController::class, 'chat']);
+        Route::post('/ai/dispense', [AiController::class, 'dispense']);
     });
 });
