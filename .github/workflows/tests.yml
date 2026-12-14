@@ -26,8 +26,19 @@ jobs:
 
       - name: Prepara il file .env
         run: |
-          cp .env.example .env
-          php artisan key:generate
+          if [ -f .env.example ]; then
+            cp .env.example .env
+          else
+            cat << 'EOF' > .env
+          APP_NAME=Laravel
+          APP_ENV=testing
+          APP_KEY=
+          APP_DEBUG=true
+          DB_CONNECTION=sqlite
+          DB_DATABASE=:memory:
+          EOF
+          fi
+          php artisan key:generate --force
 
       - name: Esegui i test
         run: php artisan test
