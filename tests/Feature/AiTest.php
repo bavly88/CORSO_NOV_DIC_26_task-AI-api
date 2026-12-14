@@ -76,6 +76,6 @@ class AiTest extends TestCase
             'messages' => [['role' => 'user', 'content' => 'Ciao']],
         ])
             ->assertStatus(429)
-            ->assertJsonPath('message', 'Troppe richieste al servizio AI, riprova tra poco.');
+            ->assertJsonPath('message', 'Limite del servizio AI raggiunto (troppe richieste o token al minuto). Attendi qualche secondo e riprova.');
     }
 }
